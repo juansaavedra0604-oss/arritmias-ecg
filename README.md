@@ -22,7 +22,7 @@ La evaluación es **inter-paciente**: los pacientes de prueba nunca se usan para
 | Entrega | Modelos | Aporte |
 | --- | --- | --- |
 | 1 (semana 5) | Adaline con pseudoinversa (línea base lineal), SOM, red RBF | Mostrar que el problema no es linealmente separable |
-| 2 (semana 10) | CNN 1D con weight decay y dropout | Podar la CNN con Optimal Brain Damage sin perder F1 |
+| 2 (semana 10) | CNN 1D con weight decay y dropout | Comparar la CNN con el Adaline y la RBF con el mismo protocolo (la poda con OBD se descartó para enfocar la entrega) |
 
 ## Datos
 
@@ -67,11 +67,31 @@ Cifras de la literatura: tabla 7 de Huang et al. (2014), mismo protocolo inter-p
 - En el SOM, el 41 % de los latidos S cae en neuronas donde predominan latidos de otra clase (11 % si los conteos se normalizan por clase para descontar el desbalance). S es la clase más mezclada.
 - La RBF tiene mucho menos error de entrenamiento, pero en prueba su error balanceado casi duplica el del Adaline: sus neuronas locales memorizan a los pacientes de entrenamiento. Por eso la entrega 2 usa una CNN 1D regularizada.
 
+## Resultados de la entrega 2: CNN 1D (DS2)
+
+Misma base, mismas 85 entradas y mismo protocolo. Regularización y número de épocas elegidos con validación cruzada de 5 grupos de pacientes de DS1 (`notebooks/fase3_cnn.ipynb`).
+
+| Modelo | S: Se / PP | V: Se / PP | F1 macro |
+| --- | --- | --- | --- |
+| Adaline | 76,7 % / 35,5 % | 92,6 % / 63,4 % | 0,729 |
+| Red RBF | 52,6 % / 30,0 % | 84,4 % / 53,4 % | 0,663 ± 0,011 |
+| CNN 1D (10.803 pesos, 94 épocas, sin regularización) | 18,5 % / 17,6 % | 91,1 % / 56,6 % | 0,610 ± 0,029 |
+
+| Error balanceado (%) | Entrenamiento | Validación (5 grupos) | Prueba (DS2) |
+| --- | --- | --- | --- |
+| Adaline | 13,5 | 45,8 | 13,3 |
+| Red RBF | 5,2 | 31,1 | 23,7 |
+| CNN 1D | 0,07 | 31,9 | 32,4 |
+
+- La CNN no supera al Adaline con pacientes nuevos: memoriza a los pacientes de entrenamiento (error casi nulo en DS1) y pierde la clase S.
+- Weight decay y dropout no mejoraron el F1 de validación; la validación eligió la red sin regularización.
+
 ## Cómo correrlo
 
 1. Abrir `notebooks/fase0_mitbih.ipynb` en Google Colab (*Archivo → Abrir cuaderno → GitHub*) y ejecutar todo. Descarga MIT-BIH (~100 MB), procesa los latidos y guarda `mitbih_ds1_ds2.npz`.
 2. Abrir `notebooks/fase2_modelos.ipynb` en la misma sesión y ejecutar todo (~15 min; la prueba de separabilidad de la sección 7d tarda unos 5). Si no encuentra el `.npz`, corre la fase 0 por su cuenta.
-3. Al final de la fase 2 está la **demostración** (sección 7b): toma un paciente de DS2, detecta los picos R automáticamente (sin usar las anotaciones), clasifica sus latidos y grafica un tramo con la etiqueta real y la predicha. Para el paciente 200: 99,9 % de latidos detectados y 90,9 % bien clasificados.
+3. `notebooks/fase3_cnn.ipynb` entrena y evalúa la CNN (~1 h en CPU; con `RAPIDO = True` se salta la validación cruzada y tarda ~10 min).
+4. Al final de la fase 2 está la **demostración** (sección 7b): toma un paciente de DS2, detecta los picos R automáticamente (sin usar las anotaciones), clasifica sus latidos y grafica un tramo con la etiqueta real y la predicha. Para el paciente 200: 99,9 % de latidos detectados y 90,9 % bien clasificados.
 
 ## Estructura
 
@@ -86,8 +106,8 @@ data/        datos locales (ignorados por git)
 - [x] Fase 0: entorno, lectura de MIT-BIH, resumen de papers
 - [x] Fase 1 (adelantada): filtrado, segmentación, características RR, división DS1/DS2
 - [x] Fase 2: Adaline, SOM y RBF
-- [ ] Fase 3: CNN 1D
-- [ ] Fase 4: poda con OBD
+- [x] Fase 3: CNN 1D, validación cruzada por grupos de pacientes y comparación
+- [ ] ~~Fase 4: poda con OBD~~ (descartada)
 
 ## Referencias
 
